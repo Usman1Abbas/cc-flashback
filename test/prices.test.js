@@ -10,7 +10,7 @@ test('normalize and displayName', () => {
   assert.equal(displayName('claude-opus-5-5'), 'Opus 5.5');
   assert.equal(displayName('claude-opus-4-20250514'), 'Opus 4');
   assert.equal(displayName('claude-3-5-sonnet-20241022'), 'Sonnet 3.5');
-  assert.equal(displayName('weird-model'), 'weird-model');
+  assert.equal(displayName('weird-model'), 'other');
 });
 
 test('opus 5.5 prices the 1-hour write and the 0.05x cache read', () => {

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { spawn } from 'node:child_process';
@@ -10,6 +9,7 @@ import { recover } from '../src/recover.js';
 import { computeStats } from '../src/stats.js';
 import { renderHtml } from '../src/render.js';
 import { demoStats } from '../src/demo.js';
+import { writePage, openCommand } from '../src/output.js';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const HELP = `cc-rewind ${pkg.version}: your last 12 months with Claude Code, built on this machine.
@@ -28,14 +28,10 @@ const say = s => process.stderr.write(s + '\n');
 const line = (label, value) => say(`› ${(label + ' ').padEnd(40, '.')} ${value}`);
 
 function openFile(file) {
-  const run = (cmd, args) => {
-    try { const p = spawn(cmd, args, { detached: true, stdio: 'ignore' }); p.on('error', () => {}); p.unref(); }
-    catch { /* the path is already printed */ }
-  };
-  if (process.platform === 'win32') return run('cmd', ['/c', 'start', '', file]);
-  if (process.platform === 'darwin') return run('open', [file]);
-  if (process.env.WSL_DISTRO_NAME) return run('sh', ['-c', 'wslview "$1" 2>/dev/null || explorer.exe "$(wslpath -w "$1")"', 'sh', file]);
-  return run('xdg-open', [file]);
+  const c = openCommand(file);
+  if (!c) return;
+  try { const p = spawn(c[0], c[1], { ...c[2], detached: true, stdio: 'ignore' }); p.on('error', () => {}); p.unref(); }
+  catch { /* the path is already printed */ }
 }
 
 async function main(argv) {
@@ -71,9 +67,9 @@ async function main(argv) {
 
   if (a.json) { process.stdout.write(JSON.stringify(stats, null, 2) + '\n'); return 0; }
 
-  const out = path.resolve(a.out ?? path.join(os.tmpdir(), `cc-rewind-${stats.generated}.html`));
-  try { fs.writeFileSync(out, renderHtml(stats)); }
-  catch (e) { say(`can't write ${out}: ${e.code || e.message}`); return 2; }
+  let out;
+  try { out = writePage(renderHtml(stats), a.out, stats.generated); }
+  catch (e) { say(`can't write ${a.out ? path.resolve(a.out) : 'the page to the temp folder'}: ${e.code || e.message}`); return 2; }
   for (const f of folders) {
     if (!(f.cleanupDays > 30)) say(`⚠ ${f.label}: Claude Code deletes logs after 30 days. To keep everything, add "cleanupPeriodDays": 3650 to ${path.join(f.path, 'settings.json')}`);
   }

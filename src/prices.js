@@ -21,15 +21,29 @@ const FAST = { 'opus-5-5': [8, 40], 'fable-5-2': [16, 80], 'mythos-5-2': [16, 80
 const NEWEST = { fable: 'fable-5-2', mythos: 'mythos-5-2', opus: 'opus-5-5', sonnet: 'sonnet-5-5', haiku: 'haiku-5-5' };
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
-export const normalize = model => String(model).replace(/^claude-/, '').replace(/-\d{8}$/, '');
+// The model id is matched anywhere in the string, so prefixed ids such as Bedrock's
+// "us.anthropic.claude-sonnet-4-5-20250929-v1:0" still map to "sonnet-4-5". Versions are 1–2 digits and never
+// the start of a date ("opus-4-20250514" is "opus-4"; "3-5-sonnet-20241022" is the old form, not Sonnet 20241022).
+const NEW_ID = /(fable|mythos|opus|sonnet|haiku)-(\d{1,2})(?!\d)(?:-(\d{1,2})(?!\d))?/;
+const OLD_ID = /(?:^|\D)(\d+)(?:-(\d+))?-(opus|sonnet|haiku)/;
+export function normalize(model) {
+  const id = String(model).toLowerCase();
+  let m = NEW_ID.exec(id);
+  if (m) return `${m[1]}-${m[2]}${m[3] ? '-' + m[3] : ''}`;
+  m = OLD_ID.exec(id);
+  if (m) return `${m[1]}${m[2] ? '-' + m[2] : ''}-${m[3]}`;
+  return id.replace(/^claude-/, '').replace(/-\d{8}$/, '');
+}
 
+// An id we can't parse is never shown verbatim: ARNs and gateway names can hold account ids or emails.
 export function displayName(model) {
   const id = normalize(model);
   let m = id.match(/^(fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?$/);
   if (m) return `${cap(m[1])} ${m[2]}${m[3] ? '.' + m[3] : ''}`;
   m = id.match(/^(\d+)(?:-(\d+))?-(opus|sonnet|haiku)$/);
   if (m) return `${cap(m[3])} ${m[1]}${m[2] ? '.' + m[2] : ''}`;
-  return id;
+  m = id.match(/fable|mythos|opus|sonnet|haiku/);
+  return m ? cap(m[0]) : 'other';
 }
 
 // u = token counts of one reply: { i, w5, w1h, r, o, speed?, geo? }
@@ -43,7 +57,7 @@ export function cost(model, u) {
     approx = true;
   }
   if (id === 'haiku-5-5' && u.i + u.w5 + u.w1h + u.r > 100_000) p = HAIKU55_LONG;
-  if (u.speed === 'fast' && FAST[id]) {
+  if (u.speed === 'fast' && Object.hasOwn(FAST, id)) {
     const [fi, fo] = FAST[id];
     p = [fi, fi * 1.25, fi * 2, fi * (p[3] / p[0]), fo];
   }
