@@ -72,7 +72,7 @@ A folder that can't be read is listed as skipped, with the reason, and the run c
 ## 6. Merge and recovery rules
 
 - **One record per `sessionId`** across all folders. When the same id has several log files, the one with the most `user`/`assistant` entries wins. A file whose first lines contain `rebuilt_from_logs` or `version: "rebuilt"` loses to any real log.
-- **Tokens are deduplicated** across every file by `message.id + ":" + requestId` (falling back to `uuid`), so resumed and copied sessions never double-count.
+- **Tokens are deduplicated** across every file by `message.id + ":" + requestId` (falling back to `uuid`), so resumed and copied sessions never double-count. This is essential: Claude Code writes each content block of one API reply (thinking, text, each tool call) as its own line with the same `usage`. On one real 2026 history, counting every line gave about 2.2 times the tokens of counting each reply once.
 - **Recovered sessions:** a `sessionId` that appears in `history.jsonl` or the cache logs but has no log file becomes a recovered session. Its timestamps come from both sources, its prompts from history, and its folder from history `project`, then cache `cwd`.
   - It is dropped as "opened, never used" if it appears only in the cache logs and spans under 60 s, or if every prompt it has is a slash command, `exit`, `quit` or empty. This filter was calibrated on 2026-12-13: used sessions pass 91/97, unused ones 2/171.
   - It counts toward sessions, prompts, hours, active days, streaks, busiest hour and day, and projects. It never counts toward tools, models, tokens, cost, languages or fun counters.
@@ -126,8 +126,28 @@ The summary shows the first 12 cards as tiles; the personality opens from the he
 **API value:**
 - Cost = Σ per model of input × price_in + output × price_out + cache_write × price_write + cache_read × price_read.
 - Cache writes use `usage.cache_creation.ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens` when present (5-minute and 1-hour write prices), else `cache_creation_input_tokens` at the 5-minute price.
-- Prices live in `src/prices.js` and are verified against Anthropic's published pricing when building and on each release.
-- An unknown model id is priced at its family's newest known price and its value shows `~`. An unknown family is not priced, and the card shows "N tokens unpriced".
+- Prices live in `src/prices.js`, re-checked on each release. The model id is normalised by dropping `claude-` and any `-YYYYMMDD` suffix. Table as of **2026-12-14**, from `platform.claude.com/docs/en/about-claude/pricing.md`, in $ per million tokens:
+
+| Model | Input | 5m write | 1h write | Cache read | Output |
+|---|---|---|---|---|---|
+| fable-5-2, mythos-5-2 | 8 | 10 | 16 | 0.20 | 40 |
+| fable-5-1, mythos-5-1 | 10 | 12.50 | 20 | 0.25 | 50 |
+| fable-5, mythos-5 | 10 | 12.50 | 20 | 1 | 50 |
+| opus-5-5 | 4 | 5 | 8 | 0.20 | 20 |
+| opus-5, opus-4-8, opus-4-7, opus-4-6, opus-4-5 | 5 | 6.25 | 10 | 0.50 | 25 |
+| opus-4-1, opus-4 | 15 | 18.75 | 30 | 1.50 | 75 |
+| sonnet-5-5 | 2 | 2.50 | 4 | 0.10 | 10 |
+| sonnet-5 | 2 | 2.50 | 4 | 0.20 | 10 |
+| sonnet-4-6, sonnet-4-5, sonnet-4 | 3 | 3.75 | 6 | 0.30 | 15 |
+| haiku-5-5 (prompt ≤ 100K) | 0.10 | 0.125 | 0.20 | 0.01 | 0.50 |
+| haiku-5-5 (prompt > 100K) | 0.50 | 0.625 | 1 | 0.05 | 2.50 |
+| haiku-4-5 | 1 | 1.25 | 2 | 0.10 | 5 |
+
+- Cache reads are **not** a flat 0.1× of input: Fable/Mythos 5.1–5.2 are 0.025×, Opus 5.5 and Sonnet 5.5 are 0.05×, everything else (Fable 5 included) is 0.1×. Because Claude Code traffic is mostly cache reads, this matters. On one real 2026 history, cache reads were 98% of tokens, and assuming 0.1× would have overstated the cost by 57%.
+- **Haiku 5.5** is priced per reply. If input + cache writes + cache reads exceed 100,000 tokens, the whole reply uses the >100K row.
+- **Fast mode** (`usage.speed == "fast"`) uses base prices of opus-5-5 $8/$40, fable-5-2 and mythos-5-2 $16/$80, and opus-5 $10/$50. That model's cache multipliers apply on top: write 1.25× / 2×, read at the model's own ratio.
+- **US-only inference** (`usage.inference_geo == "us"`) on 4.6+ models multiplies every category by 1.1.
+- An unknown model id is priced at its family's newest known price and its value shows `~`. An unknown family is not priced, and the card shows "N tokens unpriced". Batch and Bedrock/Vertex partner prices are out of scope, because Claude Code logs don't show them.
 
 **Thin data:** with fewer than 3 sessions, the page still renders, and a card without enough data shows `not enough data yet`. With no Claude folder found, the CLI prints where it looked and exits with code 1 without writing a page.
 
@@ -214,4 +234,4 @@ CI runs GitHub Actions on `windows-latest`, `macos-latest` and `ubuntu-latest` w
 ## 14. Open items, resolved during build
 
 - The macOS cache-log path (§4) follows the Node `env-paths` convention but has not been seen on a real Mac; if it's absent, it's skipped.
-- Fill the price table from Anthropic's pricing page and record the date it was checked in `src/prices.js`.
+- ~~Fill the price table~~: done 2026-12-14 (§8). Re-check the pricing page before each release.
