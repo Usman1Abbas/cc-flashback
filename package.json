@@ -1,18 +1,18 @@
 {
-  "name": "cc-rewind",
+  "name": "cc-flashback",
   "version": "0.1.0",
   "description": "Your last 12 months with Claude Code, Wrapped-style. Built locally, nothing uploaded.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Usman1Abbas/cc-rewind.git"
+    "url": "git+https://github.com/Usman1Abbas/cc-flashback.git"
   },
-  "homepage": "https://github.com/Usman1Abbas/cc-rewind#readme",
+  "homepage": "https://github.com/Usman1Abbas/cc-flashback#readme",
   "bugs": {
-    "url": "https://github.com/Usman1Abbas/cc-rewind/issues"
+    "url": "https://github.com/Usman1Abbas/cc-flashback/issues"
   },
   "type": "module",
   "bin": {
-    "cc-rewind": "bin/cc-rewind.js"
+    "cc-flashback": "bin/cc-flashback.js"
   },
   "files": [
     "bin",

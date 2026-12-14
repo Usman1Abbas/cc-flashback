@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cc-rewind</title>
+<title>cc-flashback</title>
 <style>
 :root { --bg:#0b0f0c; --g:#7dffa1; --w:#e9ffe9; --d:#4a6b55; --m:#a8cbb2; --line:#1d2a21; --glow:0 0 10px rgba(125,255,161,.35);
   --font: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; }
@@ -91,7 +91,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 <body>
 <div class="win">
   <div class="bar">
-    <span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp; ~/cc-rewind <span class="sp"></span>
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp; ~/cc-flashback <span class="sp"></span>
     <button class="btn" id="replay" type="button">↻ replay</button>
     <button class="btn" id="play" type="button">▶ play all</button>
     <button class="btn" id="saveSummary" type="button">⤓ save summary</button>
@@ -121,7 +121,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
     <div class="heat" id="heat" hidden aria-hidden="true"></div>
     <pre id="body" aria-hidden="true"></pre>
     <p class="sr" id="storySr" aria-live="polite"></p>
-    <div class="foot"><span>npx cc-rewind</span><button class="save" id="save" type="button">⤓ save image</button></div>
+    <div class="foot"><span>npx cc-flashback</span><button class="save" id="save" type="button">⤓ save image</button></div>
   </div>
   <button class="nav" id="next" type="button" aria-label="next card">›</button>
 </div>
@@ -271,7 +271,7 @@ const DATA = /*__DATA__*/null;
     n.onclick = () => open(CARDS.length - 1, n);
   }
 
-  const BOOT = ['$ npx cc-rewind',
+  const BOOT = ['$ npx cc-flashback',
     ...D.boot.folders.map(f => `› scanning ${(f.label + ' ').padEnd(26, '.')} ${f.files} sessions`),
     ...(D.boot.recovered ? [`› recovering deleted history ...... ${D.boot.recovered} sessions`] : []),
     `› merging, dropping duplicates .... ${D.boot.duplicates || 'ok'}`];
@@ -448,10 +448,10 @@ const DATA = /*__DATA__*/null;
     for (const l of bodyLines) { text(ctx, l, 18, y + 12, 12.5, '#a8cbb2'); y += 19; }
     ctx.fillStyle = '#1d2a21';
     ctx.fillRect(18, H - 44, W - 36, 1);
-    text(ctx, 'npx cc-rewind', 18, H - 22, 11, '#4a6b55');
+    text(ctx, 'npx cc-flashback', 18, H - 22, 11, '#4a6b55');
     text(ctx, RANGE, W - 18, H - 22, 11, '#4a6b55', { align: 'right' });
     scan(ctx, W, H);
-    download(cv, `cc-rewind-${c.id}.png`);
+    download(cv, `cc-flashback-${c.id}.png`);
   }
   function saveSummary() {
     const C2 = cards(!$('names').checked), W = 1200, H = 630, cv = document.createElement('canvas');
@@ -462,8 +462,8 @@ const DATA = /*__DATA__*/null;
     ctx.fillStyle = '#1d2a21';
     ctx.fillRect(0, 40, W, 1);
     for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(22 + k * 17, 20, 5, 0, 7); ctx.fill(); }
-    text(ctx, '~/cc-rewind', 80, 25, 13, '#4a6b55');
-    text(ctx, 'npx cc-rewind', W - 20, 25, 13, '#4a6b55', { align: 'right' });
+    text(ctx, '~/cc-flashback', 80, 25, 13, '#4a6b55');
+    text(ctx, 'npx cc-flashback', W - 20, 25, 13, '#4a6b55', { align: 'right' });
     text(ctx, RANGE, 30, 100, 40, '#e9ffe9', { bold: true, glow: true });
     ctx.font = `bold 40px ${FONT}`;
     const rw = ctx.measureText(RANGE).width;
@@ -479,7 +479,7 @@ const DATA = /*__DATA__*/null;
       text(ctx, c.sub, x, y + 58, 12, '#a8cbb2');
     });
     scan(ctx, W, H);
-    download(cv, 'cc-rewind-summary.png');
+    download(cv, 'cc-flashback-summary.png');
   }
   $('save').onclick = () => { saveCard(cur); flash($('save')); };
   $('saveSummary').onclick = () => { saveSummary(); flash($('saveSummary')); };

@@ -2,3 +2,4 @@
 node_modules/
 *.html.tmp
 cc-rewind-*.html
+cc-flashback-*.html

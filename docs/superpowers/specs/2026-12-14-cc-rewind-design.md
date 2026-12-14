@@ -1,5 +1,7 @@
 # cc-rewind — design
 
+> **Renamed 2026-12-14:** the tool is published as **cc-flashback** (`npx cc-flashback`). npm refused `cc-rewind` as too similar to the existing package `ccrewind`. This document keeps the original name where it describes the design history.
+
 - **Date:** 2026-12-14
 - **Status:** approved in brainstorming, awaiting written-spec review
 - **Owner:** Usman1Abbas (public repo `Usman1Abbas/cc-rewind`, MIT)

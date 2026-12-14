@@ -6,7 +6,7 @@ import path from 'node:path';
 // On Linux /tmp is shared: a predictable name could be pre-seeded with a symlink or read by other users.
 export function writePage(html, out, today) {
   const file = out ? path.resolve(out)
-    : path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-rewind-')), `cc-rewind-${today}.html`);
+    : path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-flashback-')), `cc-flashback-${today}.html`);
   fs.writeFileSync(file, html, { mode: 0o600, flag: out ? 'w' : 'wx' });
   return file;
 }

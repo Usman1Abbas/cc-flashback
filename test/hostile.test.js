@@ -123,5 +123,5 @@ test('opening the page: cmd metacharacters stay literal, non-HTML files are neve
 
 test('package.json points npm at the repo, so the README image renders on npmjs.com', () => {
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.match(pkg.repository?.url ?? '', /github\.com\/Usman1Abbas\/cc-rewind/);
+  assert.match(pkg.repository?.url ?? '', /github\.com\/Usman1Abbas\/cc-flashback/);
 });

@@ -32,7 +32,7 @@ test('no prompt text or private paths reach the JSON or the page', async () => {
 });
 
 test('no network code anywhere in the package', () => {
-  const files = ['bin/cc-rewind.js', 'web/template.html', ...fs.readdirSync(path.join(ROOT, 'src')).map(f => `src/${f}`)]
+  const files = ['web/template.html', ...['bin', 'src'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).map(f => `${d}/${f}`))]
     .filter(f => fs.existsSync(path.join(ROOT, f)));
   const bad = /from ['"](node:)?(http|https|http2|net|dgram|tls)['"]|require\(['"](node:)?(http|https|http2|net|dgram|tls)['"]\)|\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|https?:\/\//;
   for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), bad, f);

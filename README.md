@@ -1,12 +1,12 @@
-# cc-rewind
+# cc-flashback
 
 Your last 12 months with Claude Code, Wrapped-style. Built on your machine; nothing is uploaded.
 
 ```
-npx cc-rewind
+npx cc-flashback
 ```
 
-![cc-rewind summary](docs/demo-summary.png)
+![cc-flashback summary](docs/demo-summary.png)
 
 It finds every Claude Code folder on the computer, works out your year, writes one HTML file
 to your temp folder and opens it. Click any tile for its story card, or press **▶ play all**.
@@ -18,7 +18,7 @@ Every card has **⤓ save image** for sharing.
 - On Windows, the `~/.claude` of every WSL distro; inside WSL, the Windows side
 - Session logs, `history.jsonl`, `stats-cache.json` and Claude Code's CLI cache logs
 
-Claude Code deletes session logs after 30 days by default. cc-rewind rebuilds what it can from
+Claude Code deletes session logs after 30 days by default. cc-flashback rebuilds what it can from
 the prompt history and cache logs, and tells you how to keep everything:
 add `"cleanupPeriodDays": 3650` to `~/.claude/settings.json`.
 
@@ -44,10 +44,10 @@ add `"cleanupPeriodDays": 3650` to `~/.claude/settings.json`.
 ## Options
 
 ```
-npx cc-rewind --demo          fictional data, for a look first
-npx cc-rewind --out file.html write somewhere else
-npx cc-rewind --no-open       don't open the browser
-npx cc-rewind --json          print the stats as JSON
+npx cc-flashback --demo          fictional data, for a look first
+npx cc-flashback --out file.html write somewhere else
+npx cc-flashback --no-open       don't open the browser
+npx cc-flashback --json          print the stats as JSON
 ```
 
 Node 18.3 or newer. Not affiliated with Anthropic or Spotify. MIT license.

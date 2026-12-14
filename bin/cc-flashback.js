@@ -12,9 +12,9 @@ import { demoStats } from '../src/demo.js';
 import { writePage, openCommand } from '../src/output.js';
 
 const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const HELP = `cc-rewind ${pkg.version}: your last 12 months with Claude Code, built on this machine.
+const HELP = `cc-flashback ${pkg.version}: your last 12 months with Claude Code, built on this machine.
 
-usage: npx cc-rewind [--demo] [--out <file>] [--no-open] [--json]
+usage: npx cc-flashback [--demo] [--out <file>] [--no-open] [--json]
 
   --demo        fictional data; reads nothing on this machine
   --out <file>  write the page here (default: your temp folder)
@@ -47,7 +47,7 @@ async function main(argv) {
   let stats, folders = [];
   if (a.demo) stats = demoStats();
   else {
-    say('$ npx cc-rewind');
+    say('$ npx cc-flashback');
     const found = findFolders({ log: say });
     folders = found.folders;
     for (const s of found.skipped) say(`› skipped ${s.label}: ${s.reason}`);
