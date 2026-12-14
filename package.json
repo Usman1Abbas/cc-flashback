@@ -1,6 +1,6 @@
 {
   "name": "cc-flashback",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Your last 12 months with Claude Code, Wrapped-style. Built locally, nothing uploaded.",
   "repository": {
     "type": "git",

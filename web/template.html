@@ -149,6 +149,19 @@ const DATA = /*__DATA__*/null;
   const monthYear = s => { const p = s.split('-').map(Number); return `${MON[p[1] - 1]} ${p[0]}`; };
   const RANGE = `${monthYear(D.range.from)} – ${monthYear(D.range.to)}`;
   const rows = (items, fmt) => items.map((x, i) => `${pad2(i + 1)} ${fmt(x, i)}`).join('\n');
+  // Story text is monospace and about 40 characters wide on the page and the PNG: wrap long lines at spaces,
+  // carrying a leading "// " onto the continuation lines.
+  const WRAP = 40;
+  const wrap = text => text.split('\n').flatMap(line => {
+    if (line.length <= WRAP) return [line];
+    const pre = line.startsWith('// ') ? '// ' : '', out = [];
+    let cur = '';
+    for (const word of line.slice(pre.length).split(' ')) {
+      if (cur && (pre + cur + ' ' + word).length > WRAP) { out.push(pre + cur); cur = word; }
+      else cur = cur ? cur + ' ' + word : word;
+    }
+    return out.concat(pre + cur);
+  }).join('\n');
 
   // ---------- the 13 cards (+ the "keep everything" card when there is a notice) ----------
   function cards(redact) {
@@ -156,7 +169,7 @@ const DATA = /*__DATA__*/null;
     const tool = n => (redact && n.startsWith('mcp:') ? 'mcp' : n);
     const C = [];
     const add = (id, label, tile, sub, big, body, extra) =>
-      C.push(Object.assign({ id, label, tile: tile || NONE, sub: sub || '', big: big || NONE, body: body || '' }, extra));
+      C.push(Object.assign({ id, label, tile: tile || NONE, sub: sub || '', big: big || NONE, body: wrap(body || '') }, extra));
 
     const days = (D.hours / 24).toFixed(1);
     add('hours', 'hours with claude', D.hours && `${int(D.hours)}h`, D.hours >= 24 ? `≈ ${days} days` : `${int(D.hours * 60)} min`, D.hours && `${int(D.hours)}h`,
