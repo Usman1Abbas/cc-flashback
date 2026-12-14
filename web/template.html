@@ -232,7 +232,9 @@ const DATA = /*__DATA__*/null;
     const m = text.match(/^(\$?)([\d,]+)([\s\S]*)$/);
     if (m) {
       const n = +m[2].replace(/,/g, ''), commas = m[2].includes(',');
-      return tween(ms, p => { const v = Math.round(n * ease(p)); el.textContent = m[1] + (commas ? v.toLocaleString('en-US') : v) + m[3]; }, alive);
+      const zeros = !commas && m[2].length > 1 && m[2][0] === '0';           // keep "00:00" and "09:00" two digits wide
+      const fmt = v => (commas ? v.toLocaleString('en-US') : zeros ? String(v).padStart(m[2].length, '0') : String(v));
+      return tween(ms, p => { el.textContent = m[1] + fmt(Math.round(n * ease(p))) + m[3]; }, alive);
     }
     return tween(ms, p => {
       const k = Math.floor(ease(p) * text.length);
