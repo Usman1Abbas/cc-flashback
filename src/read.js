@@ -45,19 +45,23 @@ const LANG = {
   c: 'C', h: 'C', cpp: 'C++', cc: 'C++', hpp: 'C++', cs: 'C#', php: 'PHP', dart: 'Dart', lua: 'Lua', r: 'R',
   html: 'HTML', css: 'CSS', scss: 'CSS', vue: 'Vue', svelte: 'Svelte', md: 'Markdown', mdx: 'Markdown',
   json: 'JSON', yaml: 'YAML', yml: 'YAML', toml: 'TOML', sql: 'SQL', sh: 'Shell', bash: 'Shell',
-  ps1: 'PowerShell', ipynb: 'Jupyter',
+  ps1: 'PowerShell', ipynb: 'Jupyter', txt: 'Text', xml: 'XML', svg: 'SVG', tf: 'Terraform', scala: 'Scala',
+  ex: 'Elixir', exs: 'Elixir', erl: 'Erlang', hs: 'Haskell', ml: 'OCaml', zig: 'Zig', nim: 'Nim', astro: 'Astro',
 };
 const BY_NAME = { dockerfile: 'Dockerfile', makefile: 'Makefile' };
 
-// Only the language leaves this function, never the file name.
+// Only a known language name leaves this function. An unknown extension is 'other', never echoed back:
+// for "2026.12.14 Meeting with ACME" or "jane.doe@acme" the "extension" is a piece of the file name.
 export function language(file) {
   const base = String(file).replace(/\\/g, '/').split('/').pop().toLowerCase();
-  if (BY_NAME[base]) return BY_NAME[base];
+  if (Object.hasOwn(BY_NAME, base)) return BY_NAME[base];
   const dot = base.lastIndexOf('.');
-  if (dot <= 0) return 'other';
-  const ext = base.slice(dot + 1);
-  return LANG[ext] || '.' + ext;
+  const ext = dot > 0 ? base.slice(dot + 1) : '';
+  return Object.hasOwn(LANG, ext) ? LANG[ext] : 'other';
 }
+
+// Token counts from logs: anything but a finite, non-negative number counts as 0 (strings would concatenate).
+export const num = x => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : 0);
 
 export const toolName = n => { const m = /^mcp__(.+?)__/.exec(n || ''); return m ? `mcp:${m[1]}` : (n || '?'); };
 
@@ -91,12 +95,12 @@ function replyOf(e, t) {
   const m = e.message, u = m?.usage;
   if (!u || !m.model || m.model === '<synthetic>') return null;
   const cc = u.cache_creation || {};
-  const w1h = cc.ephemeral_1h_input_tokens || 0;
-  const w5 = cc.ephemeral_5m_input_tokens ?? Math.max(0, (u.cache_creation_input_tokens || 0) - w1h);
+  const w1h = num(cc.ephemeral_1h_input_tokens);
+  const w5 = cc.ephemeral_5m_input_tokens !== undefined ? num(cc.ephemeral_5m_input_tokens) : Math.max(0, num(u.cache_creation_input_tokens) - w1h);
   return {
     key: m.id && e.requestId ? `${m.id}:${e.requestId}` : (e.uuid ?? `${t}:${m.model}`),
-    t, model: m.model, i: u.input_tokens || 0, w5: w5 || 0, w1h, r: u.cache_read_input_tokens || 0,
-    o: u.output_tokens || 0, speed: u.speed, geo: u.inference_geo,
+    t, model: String(m.model), i: num(u.input_tokens), w5, w1h, r: num(u.cache_read_input_tokens),
+    o: num(u.output_tokens), speed: u.speed, geo: u.inference_geo,
   };
 }
 
@@ -122,7 +126,7 @@ async function readSession(file, counter) {
     const r = replyOf(e, t);
     if (r) replies.push(r);
     for (const b of Array.isArray(e.message?.content) ? e.message.content : []) {
-      if (b?.type !== 'tool_use') continue;
+      if (b?.type !== 'tool_use' || typeof b.name !== 'string') continue;   // a non-string name would be copied out as-is
       s.tools.push({ t, name: toolName(b.name) });
       const f = b.input?.file_path ?? b.input?.notebook_path;
       if (EDIT_TOOLS.has(b.name) && f) s.edits.push({ t, lang: language(f) });

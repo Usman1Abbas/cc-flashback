@@ -18,7 +18,7 @@ test('classifyUser', () => {
 test('language and toolName', () => {
   assert.equal(language('C:\\x\\app.tsx'), 'TypeScript');
   assert.equal(language('/a/Dockerfile'), 'Dockerfile');
-  assert.equal(language('/a/x.weird'), '.weird');
+  assert.equal(language('/a/x.weird'), 'other');
   assert.equal(toolName('mcp__claude-artifacts__publish'), 'mcp:claude-artifacts');
 });
 

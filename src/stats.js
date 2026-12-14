@@ -1,4 +1,8 @@
+import os from 'node:os';
 import { cost, displayName } from './prices.js';
+
+let USER = '';
+try { USER = os.userInfo().username.toLowerCase(); } catch { /* no passwd entry: skip the user-name check */ }
 
 const DAY = 86_400_000;
 const CAP = 30 * 60_000;                                   // §7: each gap counts at most 30 min
@@ -41,11 +45,15 @@ export function streaks(days, today) {
   return { longest, current };
 }
 
-export function projectName(cwd) {
+// The last folder of the path, unless that folder is a home folder or names the user or their employer.
+export function projectName(cwd, user = USER) {
   if (!cwd) return 'unknown';
   const p = String(cwd).replace(/[\\/]+$/, '');
   if (p === '/root' || /(^|[\\/])(home|Users)[\\/][^\\/]+$/i.test(p)) return '~';
-  return p.split(/[\\/]/).pop() || '~';
+  const last = p.split(/[\\/]/).pop() || '~';
+  if (user && last.toLowerCase() === user) return '~';           // a home folder elsewhere: /home2/jdoe, D:\jdoe
+  if (/^OneDrive - /i.test(last)) return 'OneDrive';               // "OneDrive - <Employer>"
+  return last;
 }
 
 export const PERSONAS = [
@@ -177,7 +185,7 @@ export function computeStats({ logs, rec, folders = [] }, { now = Date.now() } =
     hourly, weekday, peakHour: argmax(hourly), peakDay: argmax(weekday), nightShare,
     heat, activeDays: active.size, streak,
     busiest: busiest ? { date: busiest[0], prompts: busiest[1] } : null,
-    longestSessionHours: round1(Math.max(0, ...counted.map(c => c.ms)) / 3.6e6),
+    longestSessionHours: round1(counted.reduce((m, c) => Math.max(m, c.ms), 0) / 3.6e6),
     languages: byCount(langs).slice(0, 5).map(([name, c]) => ({ name, share: c / edits })),
     fun, personality: persona,
     notice: recMonths.size || cleanupFix ? { recoveredMonths: recMonths.size, cleanupFix } : null,
