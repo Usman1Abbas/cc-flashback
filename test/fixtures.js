@@ -1,3 +1,7 @@
+// add to the imports at the top of test/fixtures.js
+import { readLogs } from '../src/read.js';
+import { recover } from '../src/recover.js';
+import { computeStats } from '../src/stats.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -106,3 +110,10 @@ export const foldersOf = h => [
   { path: path.join(h.home, '.claude-work'), label: '~/.claude-work', cleanupDays: undefined },
   { path: h.cfg, label: '$CLAUDE_CONFIG_DIR', cleanupDays: undefined },
 ];
+// add at the end of test/fixtures.js
+export async function fixtureStats() {
+  const h = makeHome(), folders = foldersOf(h);
+  const logs = await readLogs(folders);
+  const rec = await recover(folders, [h.cache], new Set(logs.sessions.keys()));
+  return computeStats({ logs, rec, folders }, { now: NOW.getTime() });
+}
