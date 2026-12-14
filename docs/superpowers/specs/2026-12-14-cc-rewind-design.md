@@ -206,7 +206,7 @@ src/read.js          session + subagent logs → session records, token dedupe
 src/recover.js       history.jsonl, cache logs, stats-cache → recovered sessions + day fill (§6)
 src/stats.js         window, definitions, 13 cards, personality (§7–8)
 src/prices.js        price table + cost
-src/render.js        inline stats JSON into the template (every `<` escaped as `<`)
+src/render.js        inline stats JSON into the template (every `<` escaped as `003c`)
 src/demo.js          fictional dataset
 web/template.html    page, motion, story cards, canvas export
 test/*.test.js       node:test

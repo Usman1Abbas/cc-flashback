@@ -1,0 +1,12 @@
+{
+  "name": "cc-rewind",
+  "version": "0.1.0",
+  "description": "Your last 12 months with Claude Code, Wrapped-style. Built locally, nothing uploaded.",
+  "type": "module",
+  "bin": { "cc-rewind": "bin/cc-rewind.js" },
+  "files": ["bin", "src", "web"],
+  "engines": { "node": ">=18.3" },
+  "scripts": { "test": "node --test" },
+  "keywords": ["claude", "claude-code", "wrapped", "stats", "cli"],
+  "license": "MIT"
+}
