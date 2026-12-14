@@ -3,13 +3,487 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cc-rewind</title>
+<style>
+:root { --bg:#0b0f0c; --g:#7dffa1; --w:#e9ffe9; --d:#4a6b55; --m:#a8cbb2; --line:#1d2a21; --glow:0 0 10px rgba(125,255,161,.35);
+  --font: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: #050706; color: var(--g); font-family: var(--font); }
+body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 12px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:focus-visible { outline: 2px solid var(--g); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.win { position: relative; width: min(1200px, 100%); aspect-ratio: 1200 / 630; background: radial-gradient(ellipse at 50% 40%, #101913 0%, #070a08 100%); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+.win::after, .story::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+.bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--d); font-size: 12px; position: relative; z-index: 2; flex-wrap: wrap; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.sp { flex: 1; }
+.btn { border: 1px solid #2c3d31; color: var(--g); font-size: 12px; padding: 3px 10px; border-radius: 6px; transition: border-color .15s, box-shadow .15s; }
+.btn:hover { border-color: var(--g); box-shadow: var(--glow); }
+.boot { position: absolute; inset: 52px 24px auto; margin: 0; font: inherit; font-size: 14px; line-height: 1.7; color: var(--m); white-space: pre; cursor: pointer; transition: opacity .3s; z-index: 1; }
+.boot.gone { opacity: 0; pointer-events: none; }
+.main { flex: 1; display: flex; flex-direction: column; opacity: 0; transition: opacity .3s; min-height: 0; }
+.main.on { opacity: 1; }
+.head { display: flex; align-items: baseline; gap: 18px; padding: 14px 22px 4px; flex-wrap: wrap; }
+.yr { color: var(--w); font-size: clamp(20px, 3.2vw, 38px); font-weight: bold; text-shadow: var(--glow); }
+.who { color: var(--m); font-size: 14px; text-align: left; }
+.who b { color: var(--g); font-size: 20px; text-shadow: var(--glow); display: inline-block; }
+.cur { display: inline-block; width: .55em; height: 1.05em; background: var(--g); vertical-align: -3px; margin-left: 4px; animation: blink 1s steps(1) infinite; }
+.notice { color: var(--d); font-size: 12px; margin: 0 22px; text-align: left; }
+.notice:hover { color: var(--g); }
+.tiles { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); padding: 4px 12px 12px; min-height: 0; }
+.t { padding: 8px 10px; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; min-width: 0; opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .35s cubic-bezier(.2,.8,.2,1), background .15s; }
+.t.in { opacity: 1; transform: none; }
+.t:hover { background: #122017; }
+.t:active { transform: scale(.97); }
+.t .k { color: var(--d); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; transition: color .15s, transform .15s; }
+.t:hover .k { color: var(--g); transform: translateX(3px); }
+.t .v { color: var(--w); font-size: clamp(16px, 2vw, 24px); font-weight: bold; margin: 2px 0; min-height: 1.2em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: text-shadow .2s; }
+.t:hover .v { text-shadow: var(--glow); }
+.t .s { color: var(--m); font-size: 11px; }
+.t .s::after { content: '  ›'; color: var(--d); }
+.t:hover .s::after { content: '  › open'; color: var(--g); }
+.under { display: flex; gap: 18px; align-items: center; color: #6b7d70; font-size: 12px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+.under label { cursor: pointer; }
+.ov { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; gap: 18px; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.ov.on { opacity: 1; pointer-events: auto; }
+.story { position: relative; width: min(360px, 86vw); aspect-ratio: 9 / 16; background: radial-gradient(ellipse at 50% 35%, #101913 0%, #070a08 100%); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; transform: scale(.96); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.ov.on .story { transform: none; }
+.story.in-r { animation: inR .28s cubic-bezier(.2,.8,.2,1); }
+.story.in-l { animation: inL .28s cubic-bezier(.2,.8,.2,1); }
+.prog { display: flex; gap: 3px; margin-bottom: 14px; }
+.prog i { flex: 1; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.prog i b { display: block; height: 100%; width: 0; background: var(--g); }
+.prog i.done b, .prog i.now b { width: 100%; }
+.prog.playing i.now b { animation: fill 3.5s linear forwards; }
+.prog.paused i.now b { animation-play-state: paused; }
+.story .k { color: var(--d); font-size: 12px; min-height: 1.2em; padding-right: 24px; }
+.story .big { color: var(--w); font-size: clamp(36px, 13vw, 54px); font-weight: bold; line-height: 1.05; margin-top: auto; white-space: pre; text-shadow: var(--glow); min-height: 1.05em; overflow: hidden; }
+.story pre { color: var(--m); font: inherit; font-size: 12.5px; line-height: 1.5; margin: 14px 0 10px; white-space: pre; min-height: 7.5em; overflow: hidden; }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 5px); grid-auto-columns: 5px; gap: 1px; margin-top: 14px; }
+.heat i { background: #142019; }
+.heat i[data-l="1"] { background: #1f5a33; } .heat i[data-l="2"] { background: #2f8a4e; } .heat i[data-l="3"] { background: #4fc777; } .heat i[data-l="4"] { background: var(--g); }
+.heat i.pad, .heat i.hide { visibility: hidden; }
+.foot { display: flex; justify-content: space-between; align-items: center; color: var(--d); font-size: 11px; border-top: 1px solid var(--line); padding-top: 10px; position: relative; z-index: 1; }
+.save { background: var(--g); color: var(--bg); font-size: 11px; font-weight: bold; padding: 4px 9px; border-radius: 5px; }
+.save:active { transform: scale(.94); }
+.nav { border: 1px solid #2c3d31; color: var(--g); font-size: 22px; width: 44px; height: 44px; border-radius: 50%; flex: none; transition: border-color .15s, box-shadow .15s; }
+.nav:hover { border-color: var(--g); box-shadow: var(--glow); }
+.x { position: absolute; top: 10px; right: 12px; color: var(--d); font-size: 16px; z-index: 2; padding: 2px 4px; }
+.glitch { animation: glitch .5s steps(2) 1; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+@keyframes inR { from { opacity: 0; transform: translateX(26px); } }
+@keyframes inL { from { opacity: 0; transform: translateX(-26px); } }
+@keyframes glitch { 0% { text-shadow: 2px 0 #ff3b6b, -2px 0 #3bd8ff; transform: translateX(2px) skewX(-6deg); } 50% { text-shadow: -2px 0 #ff3b6b, 2px 0 #3bd8ff; transform: translateX(-2px); } 100% { transform: none; } }
+@media (max-width: 700px) {
+  .win { aspect-ratio: auto; }
+  .tiles { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; }
+  .t { min-height: 84px; }
+  .ov { gap: 6px; }
+  .nav { width: 34px; height: 34px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-<pre id="out"></pre>
+<div class="win">
+  <div class="bar">
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp; ~/cc-rewind <span class="sp"></span>
+    <button class="btn" id="replay" type="button">↻ replay</button>
+    <button class="btn" id="play" type="button">▶ play all</button>
+    <button class="btn" id="saveSummary" type="button">⤓ save summary</button>
+  </div>
+  <pre class="boot" id="boot" title="click to skip" aria-hidden="true"></pre>
+  <div class="main" id="main">
+    <div class="head">
+      <span class="yr" id="range"></span>
+      <button class="who" id="who" type="button"><span id="whoP" aria-hidden="true"></span><b id="whoN" aria-hidden="true"></b><span class="cur" aria-hidden="true"></span></button>
+    </div>
+    <button class="notice" id="notice" type="button" hidden></button>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</div>
+<div class="under">
+  <label><input type="checkbox" id="names"> names on images</label>
+  <span>nothing here leaves your machine</span>
+</div>
+
+<div class="ov" id="ov">
+  <button class="nav" id="prev" type="button" aria-label="previous card">‹</button>
+  <div class="story" id="story" role="dialog" aria-modal="true">
+    <div class="prog" id="prog" aria-hidden="true"></div>
+    <button class="x" id="close" type="button" aria-label="close">✕</button>
+    <div class="k" id="storyK" aria-hidden="true"></div>
+    <div class="big" id="big" aria-hidden="true"></div>
+    <div class="heat" id="heat" hidden aria-hidden="true"></div>
+    <pre id="body" aria-hidden="true"></pre>
+    <p class="sr" id="storySr" aria-live="polite"></p>
+    <div class="foot"><span>npx cc-rewind</span><button class="save" id="save" type="button">⤓ save image</button></div>
+  </div>
+  <button class="nav" id="next" type="button" aria-label="next card">›</button>
+</div>
+
 <script>
 const DATA = /*__DATA__*/null;
-document.getElementById('out').textContent = JSON.stringify(DATA, null, 2);
+(function () {
+  const D = DATA;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+  const FONT = 'ui-monospace, "Cascadia Code", Consolas, Menlo, monospace';
+  const PLAY_MS = 3500;
+  const NONE = 'not enough data yet';
+
+  // ---------- formatting ----------
+  const int = n => Math.round(n).toLocaleString('en-US');
+  const pct = x => Math.round(x * 100) + '%';
+  const short = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n));
+  const pad2 = n => String(n).padStart(2, '0');
+  const bar = (x, w) => { const f = Math.max(0, Math.min(w, Math.round(x * w))); return '█'.repeat(f) + '░'.repeat(w - f); };
+  const col = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s.padEnd(n); };
+  const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthDay = s => { const p = s.split('-').map(Number); return `${MON[p[1] - 1]} ${p[2]}`; };
+  const monthYear = s => { const p = s.split('-').map(Number); return `${MON[p[1] - 1]} ${p[0]}`; };
+  const RANGE = `${monthYear(D.range.from)} – ${monthYear(D.range.to)}`;
+  const rows = (items, fmt) => items.map((x, i) => `${pad2(i + 1)} ${fmt(x, i)}`).join('\n');
+
+  // ---------- the 13 cards (+ the "keep everything" card when there is a notice) ----------
+  function cards(redact) {
+    const proj = (p, i) => (redact ? `project ${i + 1}` : p.name);
+    const tool = n => (redact && n.startsWith('mcp:') ? 'mcp' : n);
+    const C = [];
+    const add = (id, label, tile, sub, big, body, extra) =>
+      C.push(Object.assign({ id, label, tile: tile || NONE, sub: sub || '', big: big || NONE, body: body || '' }, extra));
+
+    const days = (D.hours / 24).toFixed(1);
+    add('hours', 'hours with claude', D.hours && `${int(D.hours)}h`, D.hours >= 24 ? `≈ ${days} days` : `${int(D.hours * 60)} min`, D.hours && `${int(D.hours)}h`,
+      `${bar(D.activeDays / D.heat.length, 20)}\n// ≈ ${days} full days with Claude\n// across ${int(D.activeDays)} active days\n// a gap over 30 min counts as 30 min`);
+    add('sessions', 'sessions', D.sessions && int(D.sessions), `${int(D.prompts)} prompts`, D.sessions && int(D.sessions),
+      `sessions\n${int(D.prompts)} prompts you typed\n// ~${D.sessions ? Math.round(D.prompts / D.sessions) : 0} prompts per session`);
+    const p0 = D.projects[0];
+    add('project', 'top project', p0 && proj(p0, 0), p0 && `${p0.hours}h · ${p0.sessions} sessions`, p0 && proj(p0, 0),
+      p0 && rows(D.projects, (p, i) => `${col(proj(p, i), 16)} ${p.hours}h`));
+    const t0 = D.tools[0];
+    add('tool', 'top tool', t0 && tool(t0.name), t0 && `${int(t0.calls)} calls`, t0 && tool(t0.name),
+      t0 && rows(D.tools, t => `${col(tool(t.name), 11)} ${int(t.calls).padStart(6)} ${bar(t.calls / t0.calls, 6)}`));
+    const m0 = D.models[0];
+    add('model', 'top model', m0 && m0.name, m0 && `${pct(m0.share)} of tokens`, m0 && m0.name,
+      m0 && D.models.map(m => `${col(m.name, 11)} ${bar(m.share, 10)} ${pct(m.share).padStart(4)}`).join('\n'));
+    const tk = D.tokens, usd = `${D.cost.approx ? '~' : ''}$${int(D.cost.usd)}`;
+    add('cost', 'api value', tk.total && usd, `${short(tk.total)} tokens`, tk.total && usd, [
+      `cache read   ${short(tk.read)}`, `cache write  ${short(tk.write5m + tk.write1h)}`,
+      `input        ${short(tk.input)}`, `output       ${short(tk.output)}`, '// estimate at API list prices',
+      D.cost.estimateDays ? `// ${D.cost.estimateDays} days from Claude's daily totals` : '',
+      D.cost.noTokenDays ? `// ${D.cost.noTokenDays} days without token data` : '',
+      D.cost.unpricedTokens ? `// ${short(D.cost.unpricedTokens)} tokens unpriced` : ''].filter(Boolean).join('\n'));
+    const mx = Math.max(1, ...D.hourly), blocks = '▁▂▃▄▅▆▇█';
+    const spark = D.hourly.map(h => (h ? blocks[Math.min(7, Math.floor(h / mx * 8))] : ' ')).join('');
+    const peak = `${pad2(D.peakHour)}:00`;
+    add('hour', 'busiest hour', D.prompts && peak, DAYS[D.peakDay], D.prompts && peak,
+      `00h ${spark} 23h\npeak ${peak} · ${DAYS[D.peakDay]}\n// ${pct(D.nightShare)} of prompts 10pm–5am`);
+    add('days', 'days active', D.activeDays && int(D.activeDays), 'last 12 months', D.activeDays && `${int(D.activeDays)} days`,
+      '// one square per day\n// brighter = more prompts', { heat: true });
+    const st = D.streak;
+    add('streak', 'longest streak', st.longest && `${st.longest} days`, `current: ${st.current}`, st.longest && `${st.longest} days`,
+      `longest  ${st.longest} days\ncurrent  ${st.current} days${st.current >= 3 ? ' 🔥' : ''}\nactive   ${int(D.activeDays)} days`);
+    const b = D.busiest;
+    add('day', 'busiest day', b && monthDay(b.date), b && `${int(b.prompts)} prompts`, b && monthDay(b.date),
+      b && `${b.date} · ${int(b.prompts)} prompts\nlongest session: ${D.longestSessionHours}h\n// resumed sessions can span days`);
+    const l0 = D.languages[0];
+    add('language', 'top language', l0 && l0.name, l0 && `${pct(l0.share)} of edits`, l0 && l0.name,
+      l0 && D.languages.map(l => `${col(l.name, 11)} ${bar(l.share, 10)} ${pct(l.share).padStart(4)}`).join('\n') + '\n// from files Claude edited');
+    const f = D.fun;
+    add('agents', 'agents spawned', int(f.agents), `stopped Claude ${int(f.stopped)}×`, int(f.agents),
+      `agents spawned   ${int(f.agents)}\nyou stopped it   ${int(f.stopped)}×\nsaid "please"    ${int(f.please)}×\nsaid "thanks"    ${int(f.thanks)}×`);
+    const P = D.personality;
+    add('personality', 'personality', `THE ${P.name}`, '', `THE\n${P.name.replace(/ /g, '\n')}`,
+      `// ${P.reason}\n// also qualified: ${P.also.length ? P.also.join(', ') : 'none'}`);
+    if (D.notice) add('keep', 'keep everything', 'keep everything', '', 'keep\neverything',
+      'Claude Code deletes session logs\nafter 30 days by default.\n' +
+      (D.notice.recoveredMonths ? `${D.notice.recoveredMonths} months here were rebuilt\nfrom leftover logs: no tools,\nno tokens.\n` : '') +
+      '\nadd to ~/.claude/settings.json:\n"cleanupPeriodDays": 3650');
+    return C;
+  }
+  const CARDS = cards(false);
+
+  // ---------- motion ----------
+  const wait = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
+  const ease = p => 1 - Math.pow(1 - p, 3);
+  const GL = '01#$%&*+=<>/|';
+  const always = () => true;
+  function tween(ms, fn, alive = always) {
+    return new Promise(res => {
+      if (RM || ms <= 0) { fn(1); return res(); }
+      const t0 = performance.now();
+      const tick = now => {
+        if (!alive()) return res();
+        const p = Math.min(1, (now - t0) / ms);
+        fn(p);
+        if (p < 1) requestAnimationFrame(tick); else res();
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  const type = (el, text, ms, alive) => tween(ms, p => { el.textContent = text.slice(0, Math.round(p * text.length)); }, alive);
+  function reveal(el, text, ms, alive) {                     // numbers count up, words decode
+    const m = text.match(/^(\$?)([\d,]+)([\s\S]*)$/);
+    if (m) {
+      const n = +m[2].replace(/,/g, ''), commas = m[2].includes(',');
+      return tween(ms, p => { const v = Math.round(n * ease(p)); el.textContent = m[1] + (commas ? v.toLocaleString('en-US') : v) + m[3]; }, alive);
+    }
+    return tween(ms, p => {
+      const k = Math.floor(ease(p) * text.length);
+      el.textContent = [...text].map((c, i) => (i < k || /\s/.test(c) ? c : GL[Math.random() * GL.length | 0])).join('');
+    }, alive);
+  }
+
+  // ---------- summary ----------
+  $('range').textContent = RANGE;
+  const tiles = CARDS.slice(0, 12).map((c, i) => {
+    const t = document.createElement('button');
+    t.type = 'button';
+    t.className = 't';
+    t.setAttribute('aria-label', `${c.label}: ${c.tile}${c.sub ? ', ' + c.sub : ''}. Open card`);
+    for (const [cls, txt] of [['k', c.label], ['v', ''], ['s', c.sub]]) {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.setAttribute('aria-hidden', 'true');
+      s.textContent = txt;
+      t.appendChild(s);
+    }
+    t.onclick = () => open(i, t);
+    $('tiles').appendChild(t);
+    return t;
+  });
+  $('who').setAttribute('aria-label', `you are THE ${D.personality.name}. Open card`);
+  $('who').onclick = () => open(12, $('who'));
+  if (D.notice) {
+    const n = $('notice');
+    n.hidden = false;
+    n.textContent = D.notice.recoveredMonths
+      ? `⚠ ${D.notice.recoveredMonths} of 12 months recovered from logs · ${D.cost.noTokenDays} days without token data · keep everything ›`
+      : '⚠ Claude Code deletes logs after 30 days · keep everything ›';
+    n.onclick = () => open(CARDS.length - 1, n);
+  }
+
+  const BOOT = ['$ npx cc-rewind',
+    ...D.boot.folders.map(f => `› scanning ${(f.label + ' ').padEnd(26, '.')} ${f.files} sessions`),
+    ...(D.boot.recovered ? [`› recovering deleted history ...... ${D.boot.recovered} sessions`] : []),
+    `› merging, dropping duplicates .... ${D.boot.duplicates || 'ok'}`];
+
+  let bootRun = 0;
+  function showFinal() {
+    bootRun++;
+    $('boot').classList.add('gone');
+    $('main').classList.add('on');
+    tiles.forEach((t, i) => { t.classList.add('in'); t.querySelector('.v').textContent = CARDS[i].tile; });
+    $('whoP').textContent = '> you are ';
+    $('whoN').textContent = `THE ${D.personality.name}`;
+  }
+  async function boot() {
+    if (RM) return showFinal();
+    const me = ++bootRun, alive = () => me === bootRun, b = $('boot');
+    $('main').classList.remove('on');
+    b.classList.remove('gone');
+    b.textContent = '';
+    tiles.forEach(t => { t.classList.remove('in'); t.querySelector('.v').textContent = ''; });
+    $('whoP').textContent = '';
+    $('whoN').textContent = '';
+    let log = '';
+    for (const line of BOOT) {
+      await tween(line.length * 9, p => { b.textContent = log + line.slice(0, Math.round(p * line.length)); }, alive);
+      log += line + '\n';
+      await wait(140);
+      if (!alive()) return;
+    }
+    await tween(550, p => { const n = Math.round(p * 24); b.textContent = log + '[' + '█'.repeat(n) + '░'.repeat(24 - n) + '] ' + Math.round(p * 100) + '%'; }, alive);
+    await wait(250);
+    if (!alive()) return;
+    b.classList.add('gone');
+    $('main').classList.add('on');
+    tiles.forEach((t, i) => setTimeout(() => {
+      if (!alive()) return;
+      t.classList.add('in');
+      reveal(t.querySelector('.v'), CARDS[i].tile, 750, alive);
+    }, 150 + i * 70));
+    await wait(150 + 12 * 70 + 500);
+    if (!alive()) return;
+    await type($('whoP'), '> you are ', 300, alive);
+    const who = $('whoN');
+    who.classList.remove('glitch');
+    void who.offsetWidth;
+    who.classList.add('glitch');
+    await reveal(who, `THE ${D.personality.name}`, 800, alive);
+  }
+
+  // ---------- heatmap ----------
+  const LEAD = new Date(D.range.from + 'T00:00:00').getDay();
+  $('heat').innerHTML = '<i class="pad"></i>'.repeat(LEAD) + D.heat.map(l => `<i data-l="${Number(l)}"></i>`).join('');
+  function drawHeat(alive) {
+    const cells = [...$('heat').children];
+    cells.forEach(c => c.classList.add('hide'));
+    return tween(600, p => { const k = Math.floor(p * cells.length); for (let i = 0; i < k; i++) cells[i].classList.remove('hide'); }, alive);
+  }
+
+  // ---------- stories ----------
+  let cur = 0, timer = null, paused = false, storyRun = 0, opener = null;
+  const ov = $('ov'), st = $('story');
+  function render(dir) {
+    const me = ++storyRun, alive = () => me === storyRun, c = CARDS[cur];
+    st.classList.remove('in-r', 'in-l');
+    void st.offsetWidth;
+    if (dir) st.classList.add(dir > 0 ? 'in-r' : 'in-l');
+    st.setAttribute('aria-label', c.label);
+    $('prog').className = 'prog' + (timer ? ' playing' : '') + (paused ? ' paused' : '');
+    $('prog').innerHTML = CARDS.map((_, i) => `<i class="${i < cur ? 'done' : i === cur ? 'now' : ''}"><b></b></i>`).join('');
+    $('storySr').textContent = `${c.label}. ${c.big.replace(/\n/g, ' ')}. ${c.body.replace(/\n/g, '. ')}`;
+    $('heat').hidden = !c.heat;
+    $('big').style.fontSize = Math.max(...c.big.split('\n').map(l => l.length)) > 11 ? '26px' : '';
+    $('storyK').textContent = '';
+    $('big').textContent = '';
+    $('body').textContent = '';
+    type($('storyK'), `// ${pad2(cur + 1)} · ${c.label}`, 250, alive);
+    reveal($('big'), c.big, 750, alive).then(async () => {
+      if (!alive()) return;
+      if (c.heat) await drawHeat(alive);
+      type($('body'), c.body, Math.min(1100, c.body.length * 8), alive);
+    });
+  }
+  function open(i, from) { opener = from || document.activeElement; cur = i; ov.classList.add('on'); render(0); $('close').focus(); }
+  function close() { stopPlay(); storyRun++; ov.classList.remove('on'); if (opener) opener.focus(); }
+  function step(d) { cur = (cur + d + CARDS.length) % CARDS.length; render(d); }
+  function stopPlay() { clearInterval(timer); timer = null; paused = false; }
+  function tick() { if (cur === CARDS.length - 1) close(); else step(1); }
+  function play() { stopPlay(); timer = setInterval(tick, PLAY_MS); open(0, $('play')); }
+  function togglePause() {
+    if (paused) { paused = false; timer = setInterval(tick, PLAY_MS); render(0); }
+    else if (timer) { clearInterval(timer); timer = null; paused = true; $('prog').classList.add('paused'); }
+  }
+  const manual = d => { stopPlay(); step(d); };
+
+  $('prev').onclick = () => manual(-1);
+  $('next').onclick = () => manual(1);
+  $('close').onclick = close;
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  $('play').onclick = play;
+  $('replay').onclick = boot;
+  $('boot').onclick = showFinal;
+  document.addEventListener('keydown', e => {
+    if (!ov.classList.contains('on')) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') manual(1);
+    else if (e.key === 'ArrowLeft') manual(-1);
+    else if (e.key === ' ') { e.preventDefault(); togglePause(); }
+    else if (e.key === 'Tab') {                               // keep focus inside the dialog
+      const f = [$('prev'), $('close'), $('save'), $('next')];
+      const i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i + (e.shiftKey ? f.length - 1 : 1) + f.length) % f.length].focus();
+    }
+  });
+
+  // ---------- PNG export (canvas, no libraries) ----------
+  const HEAT = ['#142019', '#1f5a33', '#2f8a4e', '#4fc777', '#7dffa1'];
+  const flash = el => { el.dataset.t = el.dataset.t || el.textContent; el.textContent = '✓ saved'; setTimeout(() => { el.textContent = el.dataset.t; }, 1200); };
+  function download(canvas, name) {
+    canvas.toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  }
+  function backdrop(ctx, w, h) {
+    const g = ctx.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, Math.max(w, h) * 0.7);
+    g.addColorStop(0, '#101913');
+    g.addColorStop(1, '#070a08');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+  function scan(ctx, w, h) { ctx.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1); }
+  function text(ctx, s, x, y, size, color, o = {}) {
+    ctx.font = `${o.bold ? 'bold ' : ''}${size}px ${FONT}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = o.align || 'left';
+    ctx.shadowColor = o.glow ? 'rgba(125,255,161,.45)' : 'transparent';
+    ctx.shadowBlur = o.glow ? size / 4 : 0;
+    ctx.fillText(s, x, y);
+    ctx.shadowBlur = 0;
+  }
+  function clip(ctx, s, max, font) {
+    ctx.font = `${font} ${FONT}`;
+    while (s.length > 1 && ctx.measureText(s).width > max) s = s.slice(0, -2) + '…';
+    return s;
+  }
+  function saveCard(i) {
+    const c = cards(!$('names').checked)[i];
+    const W = 360, H = 640, S = 3, cv = document.createElement('canvas');
+    cv.width = W * S;
+    cv.height = H * S;
+    const ctx = cv.getContext('2d');
+    ctx.scale(S, S);
+    backdrop(ctx, W, H);
+    const n = CARDS.length, gw = (W - 36 - (n - 1) * 3) / n;
+    for (let k = 0; k < n; k++) { ctx.fillStyle = k <= i ? '#7dffa1' : '#1d2a21'; ctx.fillRect(18 + k * (gw + 3), 18, gw, 3); }
+    text(ctx, `// ${pad2(i + 1)} · ${c.label}`, 18, 48, 12, '#4a6b55');
+    const bigLines = c.big.split('\n'), bodyLines = c.body.split('\n');
+    const size = Math.min(54, Math.floor(324 / Math.max(...bigLines.map(l => l.length)) / 0.6));
+    const bodyH = (c.heat ? 7 * 6 + 8 : 0) + bodyLines.length * 19;
+    const bodyTop = H - 52 - bodyH;                              // body ends just above the footer rule at H - 44
+    let y = bodyTop - 6 - size * 0.25 - (bigLines.length - 1) * size * 1.05;   // baseline of the first big line
+    for (const l of bigLines) { text(ctx, l, 18, y, size, '#e9ffe9', { bold: true, glow: true }); y += size * 1.05; }
+    y = bodyTop;
+    if (c.heat) {
+      D.heat.forEach((l, k) => { const j = k + LEAD; ctx.fillStyle = HEAT[l]; ctx.fillRect(18 + Math.floor(j / 7) * 6, y + (j % 7) * 6, 5, 5); });
+      y += 7 * 6 + 8;
+    }
+    for (const l of bodyLines) { text(ctx, l, 18, y + 12, 12.5, '#a8cbb2'); y += 19; }
+    ctx.fillStyle = '#1d2a21';
+    ctx.fillRect(18, H - 44, W - 36, 1);
+    text(ctx, 'npx cc-rewind', 18, H - 22, 11, '#4a6b55');
+    text(ctx, RANGE, W - 18, H - 22, 11, '#4a6b55', { align: 'right' });
+    scan(ctx, W, H);
+    download(cv, `cc-rewind-${c.id}.png`);
+  }
+  function saveSummary() {
+    const C2 = cards(!$('names').checked), W = 1200, H = 630, cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    backdrop(ctx, W, H);
+    ctx.fillStyle = '#1d2a21';
+    ctx.fillRect(0, 40, W, 1);
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(22 + k * 17, 20, 5, 0, 7); ctx.fill(); }
+    text(ctx, '~/cc-rewind', 80, 25, 13, '#4a6b55');
+    text(ctx, 'npx cc-rewind', W - 20, 25, 13, '#4a6b55', { align: 'right' });
+    text(ctx, RANGE, 30, 100, 40, '#e9ffe9', { bold: true, glow: true });
+    ctx.font = `bold 40px ${FONT}`;
+    const rw = ctx.measureText(RANGE).width;
+    ctx.font = `15px ${FONT}`;
+    const pw = ctx.measureText('> you are ').width;
+    text(ctx, '> you are ', 30 + rw + 24, 100, 15, '#a8cbb2');
+    text(ctx, C2[12].tile, 30 + rw + 24 + pw, 100, 22, '#7dffa1', { bold: true, glow: true });
+    const cw = (W - 40) / 4, ch = (H - 150) / 3;
+    C2.slice(0, 12).forEach((c, i) => {
+      const x = 20 + (i % 4) * cw + 12, y = 140 + Math.floor(i / 4) * ch + 30;
+      text(ctx, c.label.toUpperCase(), x, y, 12, '#4a6b55');
+      text(ctx, clip(ctx, c.tile, cw - 30, 'bold 28px'), x, y + 36, 28, '#e9ffe9', { bold: true });
+      text(ctx, c.sub, x, y + 58, 12, '#a8cbb2');
+    });
+    scan(ctx, W, H);
+    download(cv, 'cc-rewind-summary.png');
+  }
+  $('save').onclick = () => { saveCard(cur); flash($('save')); };
+  $('saveSummary').onclick = () => { saveSummary(); flash($('saveSummary')); };
+
+  boot();
+})();
 </script>
 </body>
 </html>
