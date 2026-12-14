@@ -33,8 +33,11 @@ add `"cleanupPeriodDays": 3650` to `~/.claude/settings.json`.
 
 ## Privacy
 
-- No network requests. The page carries a Content-Security-Policy that blocks them.
-- The page holds totals only: no prompt text, file paths, file names or account details.
+- No network requests. The page carries a Content-Security-Policy that blocks them, and it allows
+  only the page's own script (by hash), so nothing injected could run.
+- The page holds totals only: no prompt text, file paths, file names or account details. File types
+  and model ids it doesn't recognise show as "other", because they can contain names.
+- The page is written to a new private folder in your temp directory (readable only by you).
 - Project names (the last folder name) appear on the page. On saved images they're
   replaced with "project 1…5" unless you tick **names on images**.
 

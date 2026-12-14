@@ -21,7 +21,7 @@
 ## 3. Experience
 
 1. The user runs `npx cc-rewind`. The terminal prints the boot log: folders found (each as it finishes reading), sessions read, history recovered, duplicates dropped, and any warnings.
-2. It writes `cc-rewind-YYYY-MM-DD.html` to the OS temp folder (or `--out`), prints the path, and opens it in the default browser.
+2. It writes `cc-rewind-YYYY-MM-DD.html` into a new private folder in the OS temp folder (`cc-rewind-XXXXXX`, mode 0700, file 0600; never an existing path), or to `--out`. It prints the path and opens it in the default browser, but only if it is an `.html` file.
 3. The page plays the boot animation (click to skip). Then the **summary** (1200×630, landscape) assembles: a header with the date range ("Dec 2025 – Dec 2026"), `> you are THE <PERSONALITY>`, and 12 tiles.
 4. Clicking a tile (or the personality line) opens that card as a 9:16 **story**:
    - ← → step between cards, and Esc or ✕ closes.
@@ -89,7 +89,7 @@ A folder that can't be read is listed as skipped, with the reason, and the run c
 - **Tool-result lines are skipped before parsing.** A line containing `"type":"tool_result"` but not `"type":"assistant"` is never parsed. These lines are 69% of log bytes and feed no card. Each sits between a tool call and the next reply, so durations barely change. The check can't drop an assistant reply. On a large real history this plus reading 8 files at a time cut a run from 3 min 38 s to about 1 min 30 s.
 - **Counted session:** a session-log session with at least one prompt in the window, or a recovered session (that survived the "never used" filter) with at least one timestamp in the window. Stats-cache `sessionCount` adds to the total only (§6).
 - **Active day:** a local date with any prompt, session-log entry, recovered-session timestamp, history line, or (on days without those) a stats-cache `dailyActivity` row. Days active, the heatmap and streaks all use this one set.
-- **Project:** the last segment of the session's first `cwd`. Names are merged case-insensitively, keeping the first spelling seen. A `cwd` equal to the home folder shows as `~`.
+- **Project:** the last segment of the session's first `cwd`. Names are merged case-insensitively, keeping the first spelling seen. A `cwd` equal to the home folder shows as `~`, and so does a last segment equal to the OS user name (`/home2/jdoe`, `D:\jdoe`). `OneDrive - <Employer>` shows as `OneDrive`.
 
 ## 8. Cards
 
@@ -101,13 +101,13 @@ The summary shows the first 12 cards as tiles; the personality opens from the he
 | 2 | Sessions | sessions / prompts | sessions, prompts, prompts per session |
 | 3 | Top project | name / hours · sessions | top 5 by hours |
 | 4 | Top tool | name / calls | top 5 by calls with bars. `mcp__<server>__*` is grouped as `mcp:<server>` |
-| 5 | Top model | e.g. `Opus 5.5` / % of tokens | share of tokens per model. Names parsed from `claude-<family>-<maj>-<min>`, older `claude-<maj>-<min>-<family>-<date>` forms, else the raw id. `<synthetic>` is skipped |
+| 5 | Top model | e.g. `Opus 5.5` / % of tokens | share of tokens per model. Names parsed from `claude-<family>-<maj>-<min>`, older `claude-<maj>-<min>-<family>-<date>` forms, matched anywhere in the id (so Bedrock ids parse), else just the family name, else `other`. A raw id is never shown: ARNs and gateway names can hold account ids or emails. `<synthetic>` is skipped |
 | 6 | API value | `$N` / tokens | total tokens by type, "estimate at API list prices", "N days without token data" when recovered |
 | 7 | Busiest hour | `HH:00` / weekday | 24-hour sparkline of prompts, peak hour and weekday, share of prompts 10pm–5am |
 | 8 | Days active | count / "last 12 months" | heatmap, one cell per day, shade 0 for none, 1–4 by quartiles of prompts on active days (an active day with no prompt record, e.g. stats-cache only, is shade 1) |
 | 9 | Longest streak | days / current | longest, current (counts if active today, else from yesterday, else 0), total active days |
 | 10 | Busiest day | date / prompts | that date + prompts, longest session duration |
-| 11 | Top language | name / % of edits | top 5. Source is `file_path` / `notebook_path` from `Edit`, `MultiEdit`, `Write`, `NotebookEdit`, mapped by a small extension table (`.ts/.tsx`→TypeScript, …); unknown shows `.ext`, and `Dockerfile`/`Makefile` by name |
+| 11 | Top language | name / % of edits | top 5. Source is `file_path` / `notebook_path` from `Edit`, `MultiEdit`, `Write`, `NotebookEdit`, mapped by a small extension table (`.ts/.tsx`→TypeScript, …); an unknown extension shows as `other` (it can be a piece of a file name), and `Dockerfile`/`Makefile` by name |
 | 12 | Agents spawned | count / "stopped Claude N×" | agents (`Task` or `Agent` tool uses), times stopped, "please" and "thanks"/"thank you" counts (whole words, any case) |
 | 13 | Personality | `THE <NAME>` | the reason line + "also qualified: …" |
 
@@ -158,7 +158,7 @@ The summary shows the first 12 cards as tiles; the personality opens from the he
 
 ## 9. Page, sharing and privacy
 
-- **One self-contained HTML file.** CSS, JS and data are inlined, and it carries `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">`.
+- **One self-contained HTML file.** CSS, JS and data are inlined, and it carries a Content-Security-Policy: `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-<hash of the page's one script>'; img-src data: blob:; base-uri 'none'; form-action 'none'`. `render.js` computes the hash after inlining the data, so no other script or inline handler can run.
 - **What the embedded data may contain:** aggregates only. That means numbers, dates, tool names, model names, language names and project display names (last folder segment). It never contains prompt text, full paths, account emails or ids, or file names.
 - **Accessibility:**
   - Tiles are `<button>`s.
