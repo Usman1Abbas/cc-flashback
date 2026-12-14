@@ -20,7 +20,7 @@
 
 ## 3. Experience
 
-1. The user runs `npx cc-rewind`. The terminal prints the boot log: folders found, sessions read, history recovered, duplicates dropped, and any warnings.
+1. The user runs `npx cc-rewind`. The terminal prints the boot log: folders found (each as it finishes reading), sessions read, history recovered, duplicates dropped, and any warnings.
 2. It writes `cc-rewind-YYYY-MM-DD.html` to the OS temp folder (or `--out`), prints the path, and opens it in the default browser.
 3. The page plays the boot animation (click to skip). Then the **summary** (1200×630, landscape) assembles: a header with the date range ("Dec 2025 – Dec 2026"), `> you are THE <PERSONALITY>`, and 12 tiles.
 4. Clicking a tile (or the personality line) opens that card as a 9:16 **story**:
@@ -86,6 +86,7 @@ A folder that can't be read is listed as skipped, with the reason, and the run c
 - **Window:** from today minus 12 months plus 1 day, to today, in the machine's local time zone. Only activity whose timestamp falls inside it counts.
 - **Prompt:** a `user` entry that is not `isMeta`, whose content is a string or contains a `text` block, and that has no `tool_result` block. Excluded: text starting with `<local-command-` and text starting with `[Request interrupted by user`; the latter counts as a "stopped" event. Slash commands (`<command-name>`) do count.
 - **Session duration:** sort the session's `user`/`assistant` timestamps (recovered: all known timestamps) and sum the gaps between consecutive timestamps that are both inside the window, **each gap capped at 30 min**.
+- **Tool-result lines are skipped before parsing.** A line containing `"type":"tool_result"` but not `"type":"assistant"` is never parsed. These lines are 69% of log bytes and feed no card. Each sits between a tool call and the next reply, so durations barely change. The check can't drop an assistant reply. On a large real history this plus reading 8 files at a time cut a run from 3 min 38 s to about 1 min 30 s.
 - **Counted session:** a session-log session with at least one prompt in the window, or a recovered session (that survived the "never used" filter) with at least one timestamp in the window. Stats-cache `sessionCount` adds to the total only (§6).
 - **Active day:** a local date with any prompt, session-log entry, recovered-session timestamp, history line, or (on days without those) a stats-cache `dailyActivity` row. Days active, the heatmap and streaks all use this one set.
 - **Project:** the last segment of the session's first `cwd`. Names are merged case-insensitively, keeping the first spelling seen. A `cwd` equal to the home folder shows as `~`.
