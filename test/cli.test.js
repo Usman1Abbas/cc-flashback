@@ -6,13 +6,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const BIN = fileURLToPath(new URL('../bin/cc-rewind.js', import.meta.url));
+const BIN = fileURLToPath(new URL('../bin/cc-flashback.js', import.meta.url));
 const run = (args, env = {}) => spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ccr-cli-'));
 
 test('--version and --help', () => {
   assert.match(run(['--version']).stdout, /^\d+\.\d+\.\d+/);
-  assert.match(run(['--help']).stdout, /npx cc-rewind/);
+  assert.match(run(['--help']).stdout, /npx cc-flashback/);
 });
 
 test('an unknown flag prints usage and exits 1', () => {
