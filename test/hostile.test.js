@@ -125,3 +125,12 @@ test('package.json points npm at the repo, so the README image renders on npmjs.
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.match(pkg.repository?.url ?? '', /github\.com\/Usman1Abbas\/cc-flashback/);
 });
+
+test('story text wraps at 40 characters, keeping the // prefix', () => {
+  const src = fs.readFileSync(new URL('../web/template.html', import.meta.url), 'utf8');
+  const from = src.indexOf('const WRAP = 40;'), end = String.raw`}).join('\n');`;
+  const wrap = new Function(src.slice(from, src.indexOf(end, from) + end.length) + '; return wrap;')();
+  const out = wrap('// 50% of your prompts came between 10pm and 5am\nshort').split('\n');
+  assert.deepEqual(out, ['// 50% of your prompts came between 10pm', '// and 5am', 'short']);
+  assert.ok(wrap('// also qualified: Shell Wizard, Streak Keeper, Polyglot, Conductor').split('\n').every(l => l.length <= 40));
+});
